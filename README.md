@@ -69,6 +69,9 @@ uid=0(root) gid=0(root) groups=... context=u:r:shell:s0
 - [IonStack-HW](https://github.com/qwe28256/IonStack-HW)（qwe28256）— CVE-2026-43499 提权框架，整个方案的根基
 - [Hagisk](https://github.com/qwe28256/Hagisk)（qwe28256）— SU daemon / root 通道 / 模块加载器
 - [KernelSU](https://github.com/tiann/KernelSU)（tiann）— 内核模块源码基底
+- [oxf-an10-port](https://github.com/jacket98/oxf-an10-port)（jacket98）— 同设备 root 移植层（125 项偏移表 / hvc3 permissive）
+- [LIO-AL00-Proot](https://github.com/djakh564/LIO-AL00-Proot)（djakh564）— Mate 30 Pro 同内核代兄弟机型工具链
+- [CVE-2026-43499-Poc-Analysis](https://github.com/Linuxoid-cn/CVE-2026-43499-Poc-Analysis)（Linuxoid-cn）— 漏洞分析源头
 
 ## English summary
 
