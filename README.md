@@ -1,4 +1,4 @@
-# KernelSU LKM for Kirin 990 (HarmonyOS 4.2) — HKIP-safe tracepoint-direct build
+# KernelSU LKM for HONOR V30 Pro (OXF-AN10) — HKIP-safe tracepoint-direct build
 
 [![Device](https://img.shields.io/badge/device-HONOR%20V30%20Pro%20(OXF--AN10)-blue)]()
 [![Kernel](https://img.shields.io/badge/kernel-Linux%205.10.43%20(Huawei)-blue)]()
