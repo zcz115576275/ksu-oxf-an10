@@ -12,6 +12,7 @@
 - KernelSU Manager 完整识别（工作中 [越狱模式] LKM，底部导航栏全部可用）
 - App 级 root 授权（allowlist auto-root，`su` / `id` 端到端 uid=0）
 - `adb shell` 全命令自动 root
+- 软重启（zygote 重启）稳定可用，支持 Zygisk Next + Vector / LSPosed 热态激活
 
 ```
 adb shell "su -c id"
@@ -22,9 +23,9 @@ uid=0(root) gid=0(root) groups=... context=u:r:shell:s0
 
 ---
 
-## 为什么官方 KernelSU 不能直接用：四个坑
+## 为什么官方 KernelSU 不能直接用：五个坑
 
-在麒麟 990 鸿蒙内核上跑标准 KernelSU LKM 会踩四个深坑，本项目全部解决：
+在麒麟 990 鸿蒙内核上跑标准 KernelSU LKM 会踩五个深坑，本项目全部解决：
 
 | # | 坑 | 现象 | 解法 |
 |---|---|---|---|
@@ -32,6 +33,7 @@ uid=0(root) gid=0(root) groups=... context=u:r:shell:s0
 | 2 | **task_struct 布局偏移** | 华为闭源补丁改变 `task_struct`：`cred` 指针实际在 `+0x800`（开源头文件说 `+0x7b0`）→ 模块内任何 `current->cred` 内联解引用读到 NULL → oops → 内核强制卸载模块 | `tp_safe.h`：运行时验证偏移 + NULL 守卫，模块内禁止一切 task/cred 内联解引用 |
 | 3 | **tracepoint 上下文限制** | 在 syscall 入口 tracepoint 里调 `filp_open` 触发 `generic_permission` BUG panic；`strncpy_from_user` 间歇性 EFAULT（SW_TTBR0_PAN 敏感） | **纯参数改写**：目标路径串用 `userspace_stack_buffer` 写到用户栈指针下方，只改寄存器不碰内核对象 |
 | 4 | **Manager UI 兼容** | Manager 按 `UAPI_VERSION`/版本码/GET_INFO flags 判定模块代际，不匹配就降级 UI（隐藏全部 tab、显示"需要更新内核"） | 版本码对齐 32680 + `UAPI_VERSION=5` + GET_INFO flags 对齐官方变体 |
+| 5 | **软重启崩溃与无 kprobe 通道** | 出货内核未开 `CONFIG_KPROBES`，官方 `reboot` kprobe 失效；若退而在 `execve` 中对 `uid==0` 注入 `[ksu_driver]` fd，软重启时新 `zygote64` 会因多余 `anon_inode` fd 触发 `FileDescriptorInfo` 校验崩溃，连崩 4 次被 BFM 硬复位 | **tracepoint 接管 `__NR_reboot`**：在 `sys_enter` 按需响应 magic 分发 fd，移除无差别 fd 注入，并为 `reboot_kp` 补齐 `CONFIG_KPROBES` 守卫 |
 
 详见 [docs/DESIGN.md](docs/DESIGN.md)、[docs/KERNEL_COMPAT.md](docs/KERNEL_COMPAT.md)、[docs/MANAGER_COMPAT.md](docs/MANAGER_COMPAT.md)。
 
@@ -51,7 +53,7 @@ uid=0(root) gid=0(root) groups=... context=u:r:shell:s0
 ## 仓库结构
 
 ```
-├── prebuilt/ksu330-hd6v13.ko   # 预编译模块（未打 slide，OXF-AN10 5.10.43 专用）
+├── prebuilt/ksu330-hd6v18.ko   # 预编译模块（未打 slide，OXF-AN10 5.10.43 专用，含软重启修复）
 ├── build/                      # 构建 + 符号重定位工具
 │   ├── BUILD_GUIDE.md
 │   ├── patch_ksu_ko.py         # SHN_ABS 符号 slide 重定位
@@ -75,4 +77,4 @@ uid=0(root) gid=0(root) groups=... context=u:r:shell:s0
 
 ## English summary
 
-KernelSU LKM adapted for Kirin 990 + HarmonyOS 4.2 (Linux 5.10.43, HONOR V30 Pro / OXF-AN10). Huawei's HKIP silently blocks syscall-table patching, so the stock KernelSU LKM poisons execve globally; this build moves all hook logic into raw tracepoints (zero table writes), fixes the closed-source `task_struct` layout drift (cred pointer at +0x800, not 0x7b0) with runtime-verified offsets, replaces in-handler path walking with pure register rewrites, and aligns version/UAPI/GET_INFO flags so KernelSU Manager renders its full UI. Temporary root via CVE-2026-43499 (IonStack-HW). Research use on your own device only.
+KernelSU LKM adapted for Kirin 990 + HarmonyOS 4.2 (Linux 5.10.43, HONOR V30 Pro / OXF-AN10). Huawei's HKIP silently blocks syscall-table patching, so the stock KernelSU LKM poisons execve globally; this build moves all hook logic into raw tracepoints (zero table writes), fixes the closed-source `task_struct` layout drift (cred pointer at +0x800, not 0x7b0) with runtime-verified offsets, handles `__NR_reboot` supercall magic directly in `sys_enter` (avoiding `anon_inode` fd leakage into `zygote64` on soft reboot when `CONFIG_KPROBES` is absent), and aligns version/UAPI/GET_INFO flags so KernelSU Manager renders its full UI. Temporary root via CVE-2026-43499 (IonStack-HW). Research use on your own device only.

@@ -2,7 +2,7 @@
 
 `patches/` 里的 Python 脚本是对 KernelSU 内核模块源码的**锚点式增量补丁**（每个脚本内含 old/new 对照，`python3 tp_direct_vN.py` 直接回放）。按下列顺序在干净的 KernelSU 源码树上执行。
 
-> 这些脚本按时间顺序记录了真实开发迭代（每次一个根因），保留原始编号便于对照文档里的故事线。最终状态 = v13。
+> 这些脚本按时间顺序记录了真实开发迭代（每次一个根因），保留原始编号便于对照文档里的故事线。最终状态 = v18。
 
 ## 回放顺序与目的
 
@@ -15,6 +15,7 @@
 | 5 | `tp_direct_v9.py` | auto-root 条件加入 shell uid (2000)，配合 overlay su 文件实现 `su -c` 全流程 |
 | 6 | `tp_direct_v12.py` | GET_INFO flags：`LKM\|LATE_LOAD` + 动态 `MANAGER` 位（缺失则 Manager 显示未安装）|
 | 7 | `tp_direct_v13.py` | `KERNEL_SU_UAPI_VERSION` 2→5（Manager 完整 UI 的开关）|
+| 8 | `tp_direct_v18_softreboot.py` | **软重启修复与优化**：`sys_enter` 接管 `__NR_reboot` magic 按需分发 supercall fd；移除无差别 `uid==0` fd 注入（避免污染新 `zygote64`）；`reboot_kp` 补 `CONFIG_KPROBES` 守卫；`execve` 增 `euid==0` 短路与限流日志 |
 
 ## 版本码修正（需手动）
 
